@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4b7d5c">
+<title>我的生活平台</title>
+<style>
+:root{
+  --bg:#f3f7f2; --card:#ffffff; --ink:#24352b; --sub:#73877a; --line:#e4ece5;
+  --green:#4b7d5c; --green-d:#356149; --green-l:#e9f3ec; --gold:#e8ae55;
+  --shadow:0 6px 22px rgba(46,86,61,.08); --radius:20px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:15px;line-height:1.5;padding-bottom:40px;
+}
+.wrap{max-width:520px;margin:0 auto}
+header{padding:22px 18px 12px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.hello{font-size:22px;font-weight:800;letter-spacing:.5px}
+.date{font-size:12px;color:var(--sub);margin-top:3px}
+.gear{border:0;background:var(--card);color:var(--green);width:40px;height:40px;border-radius:14px;font-size:19px;box-shadow:var(--shadow);cursor:pointer;flex:0 0 auto}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin:0 14px 14px}
+.card-title{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:16px;margin-bottom:12px}
+.card-title .tag{font-size:11px;font-weight:600;color:var(--green);background:var(--green-l);padding:3px 9px;border-radius:999px}
+.hint{font-size:12px;color:var(--sub)}
+/* mood */
+.moods{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.mood-opt{border:1px solid var(--line);background:#fbfdfb;border-radius:13px;padding:7px 0 5px;text-align:center;cursor:pointer;transition:.15s}
+.mood-opt .e{font-size:21px;display:block;line-height:1.2}
+.mood-opt .l{font-size:10px;color:var(--sub)}
+.mood-opt.on{background:var(--green-l);border-color:var(--green);transform:translateY(-2px)}
+.mood-opt.on .l{color:var(--green-d);font-weight:700}
+.mood-row{display:flex;gap:8px;margin-top:12px}
+input[type=text],input[type=url],select,textarea{
+  font:inherit;color:var(--ink);background:#fbfdfb;border:1px solid var(--line);
+  border-radius:12px;padding:10px 12px;outline:none;min-width:0;width:100%;
+}
+input:focus,select:focus{border-color:var(--green);background:#fff}
+.btn{border:0;border-radius:12px;background:var(--green);color:#fff;font-weight:700;padding:10px 15px;cursor:pointer;white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:var(--green-l);color:var(--green-d)}
+.btn.mini{padding:6px 10px;font-size:12px;border-radius:9px}
+.recent{margin-top:13px;border-top:1px dashed var(--line);padding-top:8px}
+.recent-item{display:flex;align-items:center;gap:9px;padding:7px 2px;border-bottom:1px solid #f2f5f2;cursor:pointer;font-size:13px}
+.recent-item:last-child{border-bottom:0}
+.recent-item .d{color:var(--sub);width:52px;flex:0 0 auto}
+.recent-item .e{font-size:18px}
+.recent-item .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.empty{color:var(--sub);font-size:12px;padding:8px 2px}
+/* todo */
+.seg{display:flex;gap:6px;margin-bottom:9px}
+.seg button{flex:1;border:1px solid var(--line);background:#fbfdfb;color:var(--sub);border-radius:10px;padding:7px;cursor:pointer;font-size:13px}
+.seg button.on{background:var(--green-l);border-color:var(--green);color:var(--green-d);font-weight:700}
+.addrow{display:flex;gap:7px}
+.addrow .btn{padding:10px 13px}
+.group{margin-top:14px}
+.group-h{font-size:12px;font-weight:800;color:var(--sub);margin-bottom:5px;display:flex;justify-content:space-between}
+.todo-item{display:flex;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px solid #f2f5f2}
+.tick{width:22px;height:22px;border:2px solid #bdcdc1;border-radius:7px;background:#fff;color:#fff;font-size:13px;line-height:1;cursor:pointer;flex:0 0 auto;padding:0}
+.tick.done{background:var(--green);border-color:var(--green)}
+.todo-text{flex:1;word-break:break-word}
+.todo-item.done .todo-text{color:#a2afa5;text-decoration:line-through}
+.iconbtn{border:0;background:transparent;color:#9aab9e;cursor:pointer;font-size:15px;padding:4px 6px}
+.iconbtn:active{color:var(--green)}
+.todo-edit{flex:1}
+.editwrap{flex:1;display:flex;flex-direction:column;gap:5px}
+/* tools */
+.searchwrap{position:relative;margin-bottom:10px}
+.searchwrap input{padding-left:34px}
+.searchwrap span{position:absolute;left:11px;top:9px;color:var(--sub);font-size:15px}
+.cats{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cat{border:1px solid var(--line);background:#fff;color:var(--sub);padding:6px 11px;border-radius:999px;white-space:nowrap;font-size:12px;cursor:pointer}
+.cat.on{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+@media(min-width:560px){.grid{grid-template-columns:repeat(4,1fr)}}
+.tool{background:#fbfdfb;border:1px solid var(--line);border-radius:16px;padding:12px 5px 10px;text-align:center;cursor:pointer;transition:.15s;min-width:0}
+.tool:active{transform:scale(.96);background:var(--green-l)}
+.tico{width:42px;height:42px;margin:0 auto 7px;border-radius:14px;background:var(--green-l);display:flex;align-items:center;justify-content:center;font-size:23px}
+.tname{font-size:12px;font-weight:700;line-height:1.25;word-break:break-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:30px}
+.tcat{font-size:10px;color:var(--sub);margin-top:2px}
+.none{text-align:center;color:var(--sub);padding:26px 0;font-size:13px}
+/* viewer */
+#viewer{position:fixed;inset:0;background:#fff;z-index:90;display:none;flex-direction:column}
+#viewer.on{display:flex}
+.vhead{display:flex;align-items:center;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-top));background:var(--green);color:#fff;flex:0 0 auto}
+.vhead .vt{flex:1;font-weight:800;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vhead button{border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:10px;padding:7px 10px;font-size:12px;cursor:pointer}
+.vnote{font-size:11px;color:#8a6a35;background:#fff8e9;padding:6px 12px;flex:0 0 auto}
+#frame{flex:1;width:100%;border:0;background:#fff}
+/* manager */
+#manager{position:fixed;inset:0;background:rgba(24,42,30,.42);z-index:80;display:none}
+#manager.on{display:block}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:90%;background:var(--bg);border-radius:22px 22px 0 0;display:flex;flex-direction:column;overflow:hidden}
+.shead{padding:14px 16px 10px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:#fff}
+.shead b{font-size:16px}
+.sbody{overflow-y:auto;padding:12px 14px 26px;-webkit-overflow-scrolling:touch}
+.mrow{background:#fff;border:1px solid var(--line);border-radius:15px;padding:10px;margin-bottom:9px}
+.mrow .line{display:flex;gap:6px;margin-bottom:6px}
+.mrow .line .ic{width:52px;flex:0 0 auto;text-align:center;font-size:20px;padding:8px 0;border:1px solid var(--line);border-radius:10px;background:#fbfdfb}
+.mrow input,.mrow select{padding:8px 9px;font-size:13px}
+.mrow .ops{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.mrow .ops label{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:3px}
+.mrow .ops .sp{flex:1}
+.addbox{background:#fff;border:1px dashed var(--green);border-radius:15px;padding:11px;margin:12px 0}
+.addbox b{font-size:13px;display:block;margin-bottom:8px}
+.sfoot{display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
+.sfoot .btn{flex:1}
+#toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%) translateY(20px);background:rgba(36,53,43,.94);color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:120;max-width:86%;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.foot{text-align:center;color:#a6b3a8;font-size:11px;padding:8px 0 22px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="hello" id="hello">你好呀</div>
+      <div class="date" id="today"></div>
+    </div>
+    <button class="gear" data-act="manage" title="管理工具">⚙️</button>
+  </header>
+
+  <section class="card">
+    <div class="card-title"><span>今日心情 · 晴雨表</span><span class="tag" id="moodTag">今天</span></div>
+    <div class="moods" id="moods"></div>
+    <div class="mood-row">
+      <input type="text" id="moodNote" maxlength="60" placeholder="写一句话，记录此刻…">
+      <button class="btn" data-act="mood-save">保存</button>
+    </div>
+    <div style="margin-top:7px;display:flex;justify-content:space-between;align-items:center">
+      <span class="hint" id="moodLabel">选一个天气，代表今天的心情</span>
+      <button class="btn mini ghost" data-act="mood-today" id="moodToday" style="display:none">回到今天</button>
+    </div>
+    <div class="recent" id="moodRecent"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-title"><span>事项规划</span><span class="tag" id="todoCount">0 项</span></div>
+    <div class="seg" id="todoSeg">
+      <button data-act="seg" data-g="today" class="on">今天</button>
+      <button data-act="seg" data-g="next">接下来</button>
+    </div>
+    <div class="addrow">
+      <input type="text" id="todoInput" maxlength="120" placeholder="要做什么？">
+      <button class="btn" data-act="todo-add">添加</button>
+    </div>
+    <div id="todoList"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-title"><span>我的工具箱</span><span class="tag" id="toolCount">0 个</span></div>
+    <div class="searchwrap"><span>🔍</span><input type="text" id="toolSearch" placeholder="搜索工具名称或分类"></div>
+    <div class="cats" id="cats"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <div class="foot">数据只保存在这台设备的浏览器里 · 记得偶尔清理缓存前先截图</div>
+</div>
+
+<div id="viewer">
+  <div class="vhead">
+    <button data-act="v-close">← 返回</button>
+    <div class="vt" id="vTitle">工具</div>
+    <button data-act="v-new">↗ 新窗口</button>
+    <button data-act="v-close">✕</button>
+  </div>
+  <div class="vnote">若页面空白或提示拒绝访问，请点右上角「新窗口」打开。</div>
+  <iframe id="frame" referrerpolicy="no-referrer"></iframe>
+</div>
+
+<div id="manager">
+  <div class="sheet">
+    <div class="shead"><b>管理工具</b><button class="btn mini ghost" data-act="m-close">关闭</button></div>
+    <div class="sbody" id="managerBody"></div>
+    <div class="sfoot">
+      <button class="btn" data-act="m-save">保存修改</button>
+      <button class="btn ghost" data-act="m-reset">恢复默认</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+var K={tools:'lifehub_tools_v1',todos:'lifehub_todos_v1',moods:'lifehub_moods_v1'};
+var CATS=['投资理财','语言学习','生活实用','音乐创意','工作运营','休闲娱乐'];
+var CATICON={'投资理财':'📈','语言学习':'🔤','生活实用':'🌿','音乐创意':'🎵','工作运营':'💼','休闲娱乐':'🎲'};
+var MOODS=[['☀️','晴'],['🌤️','多云'],['⛅','阴'],['🌧️','雨'],['❄️','雪'],['💨','风'],['⛈️','雷'],['🌈','彩虹']];
+var DEFAULT_TOOLS=[
+ {id:'t01',icon:'📈',name:'投资分析小工具',cat:'投资理财',url:'https://996e1d7f57ba460d91f16f2143a75529.bj7.agentos-app.net'},
+ {id:'t02',icon:'📡',name:'短线情绪雷达',cat:'投资理财',url:'https://jobingho.github.io/sentiment-radar/'},
+ {id:'t03',icon:'📚',name:'投资学习工具',cat:'投资理财',url:'https://jobingho.github.io/investment-learning/'},
+ {id:'t04',icon:'🗣️',name:'跟一句·懒人英语',cat:'语言学习',url:'https://jobingho.github.io/lazy-english/'},
+ {id:'t05',icon:'🧩',name:'单词大冒险',cat:'语言学习',url:'https://jobingho.github.io/fanxinshi/'},
+ {id:'t06',icon:'👧',name:'Emma的成长口语',cat:'语言学习',url:'https://jobingho.github.io/emma-growth-english/'},
+ {id:'t07',icon:'🔁',name:'英语对话复盘',cat:'语言学习',url:'https://jobingho.github.io/english-review/'},
+ {id:'t08',icon:'🥁',name:'英语节奏标注谱',cat:'语言学习',url:'https://jobingho.github.io/english-rhythm/'},
+ {id:'t09',icon:'🎧',name:'听说日记',cat:'语言学习',url:'https://jobingho.github.io/ting-shuo-diary/'},
+ {id:'t10',icon:'🗺️',name:'旅行小帮手',cat:'生活实用',url:'https://24ba600185b84c1ea03ad85da9f0964c.sh4.agentos-app.net'},
+ {id:'t11',icon:'🚗',name:'新能源上牌选号验车',cat:'生活实用',url:'https://jobingho.github.io/dxw-plate-tool/'},
+ {id:'t12',icon:'📷',name:'随手拍教练',cat:'生活实用',url:'https://jobingho.github.io/photo-coach/'},
+ {id:'t13',icon:'👗',name:'专属穿搭顾问',cat:'生活实用',url:'https://jobingho.github.io/personal-stylist/'},
+ {id:'t14',icon:'🗓️',name:'下一个假期',cat:'生活实用',url:'https://jobingho.github.io/holiday-countdown/'},
+ {id:'t15',icon:'🍳',name:'家常菜谱生成器',cat:'生活实用',url:'https://jobingho.github.io/recipes/'},
+ {id:'t16',icon:'📅',name:'证照到期提醒',cat:'生活实用',url:'https://jobingho.github.io/cert-reminder/'},
+ {id:'t17',icon:'🚦',name:'新手司机知识库',cat:'生活实用',url:'https://jobingho.github.io/new-driver-guide/'},
+ {id:'t18',icon:'🎼',name:'五线谱识谱练习',cat:'音乐创意',url:'https://jobingho.github.io/jianpu-trainer/'},
+ {id:'t19',icon:'🎸',name:'尤克里里 Uke Buddy',cat:'音乐创意',url:'https://21aad6ae6c59482aa0ec506a5f70a081.bj10.agentos-app.net'},
+ {id:'t20',icon:'🎨',name:'一眼识美',cat:'音乐创意',url:'https://jobingho.github.io/yiyanshimei/'},
+ {id:'t21',icon:'💼',name:'个人求职站',cat:'工作运营',url:'https://jobingho.github.io/'},
+ {id:'t22',icon:'🔍',name:'招聘雷达',cat:'工作运营',url:'https://jobingho.github.io/job-radar/'},
+ {id:'t23',icon:'📰',name:'世界视野·资讯整理',cat:'工作运营',url:'https://jobingho.github.io/worldview/'},
+ {id:'t24',icon:'🔮',name:'六爻占卜',cat:'休闲娱乐',url:'https://jobingho.github.io/liuyao/'},
+ {id:'t25',icon:'🕵️',name:'剧本杀·联机局',cat:'休闲娱乐',url:'https://jobingho.github.io/script-murder/'},
+ {id:'t26',icon:'🎭',name:'今日人设',cat:'休闲娱乐',url:'https://jobingho.github.io/daily-persona/'}
+];
+function clone(x){return JSON.parse(JSON.stringify(x))}
+function load(k,def){try{var v=localStorage.getItem(k);return v?JSON.parse(v):clone(def)}catch(e){return clone(def)}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('保存失败：本地存储空间不足')}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function dkey(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function pretty(k){if(!k)return'';var a=k.split('-');return Number(a[1])+'月'+Number(a[2])+'日'}
+var S={tools:load(K.tools,DEFAULT_TOOLS),todos:load(K.todos,[]),moods:load(K.moods,{}),cat:'全部',q:'',seg:'today',editing:null,moodDate:dkey(),currentTool:null};
+var $=function(id){return document.getElementById(id)};
+var toastTimer;
+function toast(msg){var t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('on')},1800)}
+function uid(){return 'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+
+function renderHead(){
+  var h=new Date().getHours();
+  $('hello').textContent=h<6?'夜深了':h<11?'早上好':h<14?'中午好':h<18?'下午好':'晚上好';
+  var d=new Date(),wk=['日','一','二','三','四','五','六'][d.getDay()];
+  $('today').textContent=d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 · 星期'+wk;
+}
+function renderMood(){
+  var cur=S.moods[S.moodDate]||{icon:'',note:''};
+  $('moods').innerHTML=MOODS.map(function(m){return '<button class="mood-opt'+(cur.icon===m[0]?' on':'')+'" data-act="mood" data-icon="'+m[0]+'"><span class="e">'+m[0]+'</span><span class="l">'+m[1]+'</span></button>'}).join('');
+  $('moodNote').value=cur.note||'';
+  var isToday=S.moodDate===dkey();
+  $('moodTag').textContent=isToday?'今天':pretty(S.moodDate);
+  $('moodLabel').textContent=isToday?'选一个天气，代表今天的心情':'正在编辑 '+S.moodDate+' 的心情';
+  $('moodToday').style.display=isToday?'none':'inline-block';
+  var keys=Object.keys(S.moods).filter(function(k){return S.moods[k]&&S.moods[k].icon}).sort().reverse().slice(0,7);
+  $('moodRecent').innerHTML=keys.length?keys.map(function(k){var m=S.moods[k];return '<div class="recent-item" data-act="mood-day" data-date="'+k+'"><span class="d">'+pretty(k)+'</span><span class="e">'+esc(m.icon)+'</span><span class="n">'+esc(m.note||'（没写一句话）')+'</span></div>'}).join(''):'<div class="empty">还没有心情记录，今天开始吧 ☀️</div>';
+}
+function renderTodos(){
+  var groups=[['today','今天要做'],['next','接下来'],['done','已完成']];
+  var html='';
+  groups.forEach(function(g){
+    var list=S.todos.filter(function(t){return t.group===g[0]});
+    html+='<div class="group"><div class="group-h"><span>'+g[1]+'</span><span>'+list.length+'</span></div>';
+    if(!list.length){html+='<div class="empty">暂无事项</div>'}
+    list.forEach(function(it){
+      var done=it.group==='done', editing=S.editing===it.id;
+      html+='<div class="todo-item'+(done?' done':'')+'" data-id="'+it.id+'">';
+      html+='<button class="tick'+(done?' done':'')+'" data-act="toggle" data-id="'+it.id+'">'+(done?'✓':'')+'</button>';
+      if(editing){
+        html+='<div class="editwrap"><input class="todo-edit" data-role="etext" maxlength="120" value="'+esc(it.text)+'"><select data-role="egroup"><option value="today"'+(it.group==='today'?' selected':'')+'>今天</option><option value="next"'+(it.group==='next'?' selected':'')+'>接下来</option><option value="done"'+(done?' selected':'')+'>已完成</option></select></div>';
+        html+='<button class="btn mini" data-act="todo-save" data-id="'+it.id+'">保存</button><button class="iconbtn" data-act="todo-cancel">✕</button>';
+      }else{
+        html+='<span class="todo-text">'+esc(it.text)+'</span><button class="iconbtn" data-act="todo-edit" data-id="'+it.id+'">✎</button><button class="iconbtn" data-act="todo-del" data-id="'+it.id+'">✕</button>';
+      }
+      html+='</div>';
+    });
+    html+='</div>';
+  });
+  $('todoList').innerHTML=html;
+  $('todoCount').textContent=S.todos.filter(function(t){return t.group!=='done'}).length+' 项待办';
+  Array.prototype.forEach.call($('todoSeg').children,function(b){b.classList.toggle('on',b.getAttribute('data-g')===S.seg)});
+}
+function renderTools(){
+  var q=S.q.trim().toLowerCase();
+  var list=S.tools.filter(function(t){return !t.hidden&&(S.cat==='全部'||t.cat===S.cat)&&(!q||(t.name+' '+t.cat).toLowerCase().indexOf(q)>=0)});
+  $('cats').innerHTML=['全部'].concat(CATS).map(function(c){return '<button class="cat'+(S.cat===c?' on':'')+'" data-act="cat" data-cat="'+esc(c)+'">'+(c==='全部'?'':CATICON[c]+' ')+esc(c)+'</button>'}).join('');
+  $('grid').innerHTML=list.length?list.map(function(t){return '<div class="tool" data-act="open" data-id="'+t.id+'"><div class="tico">'+esc(t.icon||'🔧')+'</div><div class="tname">'+esc(t.name)+'</div><div class="tcat">'+esc(t.cat||'其他')+'</div></div>'}).join(''):'<div class="none" style="grid-column:1/-1">没有找到匹配的工具</div>';
+  $('toolCount').textContent=S.tools.filter(function(t){return !t.hidden}).length+' 个';
+}
+function renderManager(){
+  var h='<div class="hint" style="margin-bottom:10px">改完点底部「保存修改」；▲▼ 调整顺序，隐藏后工具不再显示。</div>';
+  S.tools.forEach(function(t,i){
+    h+='<div class="mrow" data-id="'+t.id+'"><div class="line"><div class="ic">'+esc(t.icon||'🔧')+'</div><input type="text" data-field="name" value="'+esc(t.name)+'" placeholder="名称"><input type="text" data-field="url" value="'+esc(t.url)+'" placeholder="网址"></div>';
+    h+='<div class="line"><input type="text" data-field="icon" value="'+esc(t.icon)+'" placeholder="图标 Emoji" style="max-width:90px"><select data-field="cat">'+CATS.map(function(c){return '<option'+(c===t.cat?' selected':'')+'>'+c+'</option>'}).join('')+'</select></div>';
+    h+='<div class="ops"><label><input type="checkbox" data-field="hidden"'+(t.hidden?' checked':'')+' style="width:auto"> 隐藏</label><span class="sp"></span><button class="btn mini ghost" data-act="m-up" data-id="'+t.id+'">▲</button><button class="btn mini ghost" data-act="m-down" data-id="'+t.id+'">▼</button><button class="btn mini ghost" data-act="m-del" data-id="'+t.id+'">删除</button></div></div>';
+  });
+  h+='<div class="addbox"><b>＋ 添加新工具</b><div class="line" style="display:flex;gap:6px;margin-bottom:6px"><input type="text" id="newIcon" placeholder="Emoji" style="max-width:80px"><input type="text" id="newName" placeholder="工具名称"></div><input type="text" id="newUrl" placeholder="https://..." style="margin-bottom:6px"><div style="display:flex;gap:6px"><select id="newCat">'+CATS.map(function(c){return '<option>'+c+'</option>'}).join('')+'</select><button class="btn" data-act="m-add">添加</button></div></div>';
+  $('managerBody').innerHTML=h;
+}
+function renderAll(){renderHead();renderMood();renderTodos();renderTools()}
+
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-act]');if(!el)return;
+  var a=el.getAttribute('data-act'),id=el.getAttribute('data-id');
+  if(a==='manage'){renderManager();$('manager').classList.add('on')}
+  else if(a==='m-close'){$('manager').classList.remove('on')}
+  else if(a==='mood'){
+    var icon=el.getAttribute('data-icon'),cur=S.moods[S.moodDate]||{icon:'',note:''};
+    cur.icon=cur.icon===icon?'':icon;S.moods[S.moodDate]=cur;save(K.moods,S.moods);renderMood();
+  }
+  else if(a==='mood-save'){
+    var note=$('moodNote').value.trim(),cur2=S.moods[S.moodDate]||{icon:'',note:''};
+    if(!cur2.icon){toast('先选一个天气图标');return}
+    cur2.note=note;cur2.ts=Date.now();S.moods[S.moodDate]=cur2;save(K.moods,S.moods);
+    var savedDate=S.moodDate;renderMood();toast('已保存 '+pretty(savedDate)+' 的心情');
+  }
+  else if(a==='mood-today'){S.moodDate=dkey();renderMood()}
+  else if(a==='mood-day'){S.moodDate=el.getAttribute('data-date');renderMood();window.scrollTo({top:0,behavior:'smooth'})}
+  else if(a==='seg'){S.seg=el.getAttribute('data-g');renderTodos()}
+  else if(a==='todo-add'){
+    var v=$('todoInput').value.trim();if(!v){toast('先写点内容');return}
+    S.todos.unshift({id:uid(),text:v,group:S.seg,prev:'today',ts:Date.now()});
+    $('todoInput').value='';save(K.todos,S.todos);renderTodos();toast('已添加');
+  }
+  else if(a==='toggle'){
+    var it=S.todos.filter(function(x){return x.id===id})[0];if(!it)return;
+    if(it.group==='done'){it.group=it.prev||'today'}else{it.prev=it.group;it.group='done'}
+    save(K.todos,S.todos);renderTodos();
+  }
+  else if(a==='todo-edit'){S.editing=id;renderTodos()}
+  else if(a==='todo-cancel'){S.editing=null;renderTodos()}
+  else if(a==='todo-save'){
+    var row=el.closest('.todo-item'),t2=S.todos.filter(function(x){return x.id===id})[0];
+    var nv=row.querySelector('[data-role=etext]').value.trim(),ng=row.querySelector('[data-role=egroup]').value;
+    if(!nv){toast('内容不能为空');return}
+    t2.text=nv;if(ng!=='done')t2.prev=ng;t2.group=ng;S.editing=null;save(K.todos,S.todos);renderTodos();toast('已修改');
+  }
+  else if(a==='todo-del'){
+    if(!confirm('删除这条事项？'))return;
+    S.todos=S.todos.filter(function(x){return x.id!==id});save(K.todos,S.todos);renderTodos();
+  }
+  else if(a==='cat'){S.cat=el.getAttribute('data-cat');renderTools()}
+  else if(a==='open'){
+    var t3=S.tools.filter(function(x){return x.id===id})[0];if(!t3)return;
+    S.currentTool=t3;$('vTitle').textContent=t3.icon+' '+t3.name;$('frame').src=t3.url;$('viewer').classList.add('on');
+  }
+  else if(a==='v-close'){$('viewer').classList.remove('on');$('frame').src='about:blank';S.currentTool=null}
+  else if(a==='v-new'){if(S.currentTool)window.open(S.currentTool.url,'_blank','noopener')}
+  else if(a==='m-save'){
+    Array.prototype.forEach.call($('managerBody').querySelectorAll('.mrow'),function(row){
+      var tool=S.tools.filter(function(x){return x.id===row.getAttribute('data-id')})[0];if(!tool)return;
+      Array.prototype.forEach.call(row.querySelectorAll('[data-field]'),function(f){
+        var k=f.getAttribute('data-field');
+        if(k==='hidden')tool.hidden=f.checked;else tool[k]=f.value.trim();
+      });
+    });
+    S.tools=S.tools.filter(function(t){return t.name&&/^https?:\/\//i.test(t.url)});
+    save(K.tools,S.tools);renderTools();renderManager();toast('已保存 '+S.tools.length+' 个工具');
+  }
+  else if(a==='m-reset'){
+    if(!confirm('恢复默认的 26 个工具？自定义的工具会被清除。'))return;
+    S.tools=clone(DEFAULT_TOOLS);save(K.tools,S.tools);renderTools();renderManager();toast('已恢复默认');
+  }
+  else if(a==='m-add'){
+    var n=$('newName').value.trim(),u=$('newUrl').value.trim(),ic=$('newIcon').value.trim()||'🔧',c=$('newCat').value;
+    if(!n||!/^https?:\/\//i.test(u)){toast('请填写名称和以 http(s) 开头的网址');return}
+    S.tools.push({id:uid(),icon:ic,name:n,cat:c,url:u});save(K.tools,S.tools);renderTools();renderManager();toast('已添加');
+  }
+  else if(a==='m-up'||a==='m-down'){
+    var i=S.tools.findIndex(function(x){return x.id===id}),j=a==='m-up'?i-1:i+1;
+    if(i<0||j<0||j>=S.tools.length)return;
+    var tmp=S.tools[i];S.tools[i]=S.tools[j];S.tools[j]=tmp;save(K.tools,S.tools);renderManager();renderTools();
+  }
+  else if(a==='m-del'){
+    if(!confirm('删除这个工具？'))return;
+    S.tools=S.tools.filter(function(x){return x.id!==id});save(K.tools,S.tools);renderManager();renderTools();
+  }
+});
+$('toolSearch').addEventListener('input',function(e){S.q=e.target.value;renderTools()});
+$('todoInput').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();document.querySelector('[data-act=todo-add]').click()}});
+$('moodNote').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();document.querySelector('[data-act=mood-save]').click()}});
+$('manager').addEventListener('click',function(e){if(e.target===this)this.classList.remove('on')});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){$('viewer').classList.remove('on');$('frame').src='about:blank';$('manager').classList.remove('on')}});
+renderAll();
+})();
+</script>
+</body>
+</html>

@@ -72,12 +72,13 @@ input:focus,select:focus{border-color:var(--green);background:#fff}
 .searchwrap{position:relative;margin-bottom:10px}
 .searchwrap input{padding-left:34px}
 .searchwrap span{position:absolute;left:11px;top:9px;color:var(--sub);font-size:15px}
-.cats{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
-.cats::-webkit-scrollbar{display:none}
-.cat{border:1px solid var(--line);background:#fff;color:var(--sub);padding:6px 11px;border-radius:999px;white-space:nowrap;font-size:12px;cursor:pointer}
-.cat.on{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
-@media(min-width:560px){.grid{grid-template-columns:repeat(4,1fr)}}
+.toolbody{display:flex;gap:9px;align-items:flex-start}
+.cats{display:flex;flex-direction:column;gap:5px;width:76px;flex:0 0 76px;padding:0}
+.cat{border:1px solid var(--line);background:#fbfdfb;color:var(--sub);padding:8px 2px;border-radius:12px;font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.2;min-height:50px;justify-content:center}
+.cat .ci{font-size:17px;line-height:1}
+.cat.on{background:var(--green-l);border-color:var(--green);color:var(--green-d);font-weight:800;box-shadow:inset 3px 0 0 var(--green)}
+.grid{flex:1;min-width:0;display:grid;grid-template-columns:repeat(2,1fr);gap:8px;align-content:start}
+@media(min-width:560px){.grid{grid-template-columns:repeat(3,1fr)}}
 .tool{background:#fbfdfb;border:1px solid var(--line);border-radius:16px;padding:12px 5px 10px;text-align:center;cursor:pointer;transition:.15s;min-width:0}
 .tool:active{transform:scale(.96);background:var(--green-l)}
 .tico{width:42px;height:42px;margin:0 auto 7px;border-radius:14px;background:var(--green-l);display:flex;align-items:center;justify-content:center;font-size:23px}
@@ -155,8 +156,10 @@ input:focus,select:focus{border-color:var(--green);background:#fff}
   <section class="card">
     <div class="card-title"><span>我的工具箱</span><span class="tag" id="toolCount">0 个</span></div>
     <div class="searchwrap"><span>🔍</span><input type="text" id="toolSearch" placeholder="搜索工具名称或分类"></div>
-    <div class="cats" id="cats"></div>
-    <div class="grid" id="grid"></div>
+    <div class="toolbody">
+      <div class="cats" id="cats"></div>
+      <div class="grid" id="grid"></div>
+    </div>
   </section>
 
   <div class="foot">数据只保存在这台设备的浏览器里 · 记得偶尔清理缓存前先截图</div>
@@ -278,7 +281,7 @@ function renderTodos(){
 function renderTools(){
   var q=S.q.trim().toLowerCase();
   var list=S.tools.filter(function(t){return !t.hidden&&(S.cat==='全部'||t.cat===S.cat)&&(!q||(t.name+' '+t.cat).toLowerCase().indexOf(q)>=0)});
-  $('cats').innerHTML=['全部'].concat(CATS).map(function(c){return '<button class="cat'+(S.cat===c?' on':'')+'" data-act="cat" data-cat="'+esc(c)+'">'+(c==='全部'?'':CATICON[c]+' ')+esc(c)+'</button>'}).join('');
+  $('cats').innerHTML=['全部'].concat(CATS).map(function(c){return '<button class="cat'+(S.cat===c?' on':'')+'" data-act="cat" data-cat="'+esc(c)+'"><span class="ci">'+(c==='全部'?'🧰':CATICON[c])+'</span><span class="cl">'+esc(c)+'</span></button>'}).join('');
   $('grid').innerHTML=list.length?list.map(function(t){return '<div class="tool" data-act="open" data-id="'+t.id+'"><div class="tico">'+esc(t.icon||'🔧')+'</div><div class="tname">'+esc(t.name)+'</div><div class="tcat">'+esc(t.cat||'其他')+'</div></div>'}).join(''):'<div class="none" style="grid-column:1/-1">没有找到匹配的工具</div>';
   $('toolCount').textContent=S.tools.filter(function(t){return !t.hidden}).length+' 个';
 }

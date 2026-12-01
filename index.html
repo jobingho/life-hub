@@ -19,14 +19,26 @@ body{
   font-size:14px;line-height:1.5;padding-bottom:26px;
 }
 .wrap{max-width:520px;margin:0 auto}
-header{padding:14px 14px 8px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-.hello{font-size:19px;font-weight:800;letter-spacing:.3px}
-.date{font-size:11px;color:var(--sub);margin-top:2px}
-.headRight{display:flex;flex-direction:row;align-items:center;gap:6px;flex:0 0 auto;max-width:62%}
-.moodChip{max-width:100%;border:1px solid #cfe3d5;background:var(--green-l);color:var(--green-d);border-radius:999px;padding:7px 10px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap}
+header{--sakura:#a8567c;--gold:#d9b166;padding:14px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 12px 10px;border-radius:20px;background:linear-gradient(135deg,#fff8fb 0%,#fce4ef 48%,#f2e0f7 100%);border:1px solid rgba(217,177,102,.4);box-shadow:0 4px 18px rgba(168,86,124,.13),inset 0 1px 0 rgba(255,255,255,.9);position:relative;overflow:hidden}
+.hdeco{position:absolute;pointer-events:none;line-height:1;user-select:none}
+.hdeco.s1{top:5px;left:12px;font-size:12px;color:var(--gold);opacity:.75}
+.hdeco.s2{top:8px;right:44%;font-size:10px;color:#e79fbe;opacity:.85}
+.hdeco.s3{bottom:6px;left:47%;font-size:9px;color:var(--gold);opacity:.7}
+.hdeco.bl{right:6px;bottom:2px;font-size:25px;opacity:.28;transform:rotate(-18deg)}
+.hleft{display:flex;flex-direction:column;gap:1px;min-width:0}
+.hello{font-size:19px;font-weight:800;letter-spacing:.3px;display:flex;align-items:center;gap:5px;line-height:1.25;color:#9c4f76}
+.hello .ti{font-size:16px;line-height:1}
+.date{font-size:11px;color:var(--sakura);margin-top:2px;opacity:.85}
+.daytip{font-size:11px;color:var(--sakura);margin-top:1px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.headRight{display:flex;flex-direction:row;align-items:center;gap:6px;flex:0 0 auto;max-width:60%}
+.prog{width:38px;height:38px;flex:0 0 38px;border:2px solid rgba(217,177,102,.65);border-radius:50%;background:conic-gradient(#e887ad var(--p,0%),rgba(255,255,255,.75) 0);box-shadow:0 0 0 2px rgba(255,255,255,.55),0 2px 8px rgba(168,86,124,.2);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;position:relative}
+.prog::before{content:'✦';position:absolute;top:-8px;right:-5px;font-size:12px;color:var(--gold)}
+.prog i{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.96);display:flex;align-items:center;justify-content:center;font-size:10px;font-style:normal;font-weight:800;color:var(--sakura)}
+.prog:active{transform:scale(.94)}
+.moodChip{max-width:100%;border:1px solid rgba(217,177,102,.5);background:rgba(255,255,255,.9);color:var(--sakura);border-radius:999px;padding:7px 10px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap}
 .moodChip .mi{font-size:16px;line-height:1}
 .moodChip .mn{overflow:hidden;text-overflow:ellipsis}
-.gear{border:0;background:var(--card);color:var(--green);width:32px;height:32px;border-radius:10px;font-size:15px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow);cursor:pointer;flex:0 0 32px}
+.gear{border:0;background:rgba(255,255,255,.9);color:var(--sakura);width:32px;height:32px;border-radius:10px;font-size:15px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 32px}
 .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px 13px;margin:0 12px 10px}
 .card-title{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:14px;margin-bottom:7px}
 .card-title .tag{font-size:11px;font-weight:600;color:var(--green);background:var(--green-l);padding:2px 8px;border-radius:999px}
@@ -153,11 +165,14 @@ input:focus,select:focus{border-color:var(--green);background:#fff}
 <body>
 <div class="wrap">
   <header>
-    <div>
-      <div class="hello" id="hello">你好呀</div>
+    <span class="hdeco s1">✦</span><span class="hdeco s2">✧</span><span class="hdeco s3">✦</span><span class="hdeco bl">🌸</span>
+    <div class="hleft">
+      <div class="hello"><span class="ti" id="timeIcon">🌸</span><span id="hello">你好呀</span></div>
       <div class="date" id="today"></div>
+      <div class="daytip" id="dayTip"></div>
     </div>
     <div class="headRight">
+      <button class="prog" id="prog" data-act="todo-focus" title="今日事项进度"><i id="progNum">0/0</i></button>
       <button class="moodChip" data-act="mood-open" title="编辑今日心情"><span class="mi" id="moodIcon">☀️</span><span class="mn" id="moodMini">今日心情</span></button>
       <button class="gear" data-act="manage" title="管理工具">⚙️</button>
     </div>
@@ -230,7 +245,7 @@ input:focus,select:focus{border-color:var(--green);background:#fff}
 var K={tools:'lifehub_tools_v1',todos:'lifehub_todos_v1',moods:'lifehub_moods_v1'};
 var CATS=['投资理财','语言学习','生活实用','音乐创意','工作运营','休闲娱乐'];
 var CATICON={'投资理财':'📈','语言学习':'🔤','生活实用':'🌿','音乐创意':'🎵','工作运营':'💼','休闲娱乐':'🎲'};
-var CATCOLOR={'全部':['#356149','#e9f3ec'],'投资理财':['#4a80ac','#eaf2f8'],'语言学习':['#c3853a','#fbf2e5'],'生活实用':['#4b7d5c','#e9f3ec'],'音乐创意':['#8b6bb0','#f2edf9'],'工作运营':['#4b7e8c','#e9f3f6'],'休闲娱乐':['#bd6b82','#fbeef2'],'其他':['#73877a','#f1f5f1']};
+var CATCOLOR={'全部':['#a8567c','#fce4ef'],'投资理财':['#4a80ac','#eaf2f8'],'语言学习':['#c3853a','#fbf2e5'],'生活实用':['#4b7d5c','#e9f3ec'],'音乐创意':['#8b6bb0','#f2edf9'],'工作运营':['#4b7e8c','#e9f3f6'],'休闲娱乐':['#bd6b82','#fbeef2'],'其他':['#73877a','#f1f5f1']};
 function catStyle(c){var p=CATCOLOR[c]||CATCOLOR['其他'];return '--c:'+p[0]+';--cl:'+p[1]}
 var MOODS=[['☀️','晴'],['🌤️','多云'],['⛅','阴'],['🌧️','雨'],['❄️','雪'],['💨','风'],['⛈️','雷'],['🌈','彩虹']];
 var DEFAULT_TOOLS=[
@@ -277,9 +292,16 @@ function uid(){return 'x'+Date.now().toString(36)+Math.random().toString(36).sli
 function renderHead(){
   var h=new Date().getHours();
   $('hello').textContent=h<6?'夜深了':h<11?'早上好':h<14?'中午好':h<18?'下午好':'晚上好';
-  var d=new Date(),wk=['日','一','二','三','四','五','六'][d.getDay()];
+  $('timeIcon').textContent=h<6?'🌙':h<11?'🌅':h<14?'🌸':h<18?'☀️':'🌙';
+  $('dayTip').textContent=h<6?'夜深了，记得早点休息':h<11?'今天也要元气满满呀':h<14?'中午好，别忘记吃饭':h<18?'慢慢来，一件件完成':'辛苦啦，今晚好好放松';
+  var d=new Date(),wk=WK[d.getDay()];
   $('today').textContent=d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 · 星期'+wk;
-  var cur=S.moods[dkey()]||{icon:'',note:''};
+  var today=dkey(),all=S.todos.filter(function(t){return t.group==='today'||(t.group==='done'&&t.doneDate===today)});
+  var done=all.filter(function(t){return t.group==='done'}).length;
+  var pct=all.length?Math.round(done/all.length*100):0;
+  var prog=$('prog');if(prog)prog.style.setProperty('--p',pct+'%');
+  $('progNum').textContent=done+'/'+all.length;
+  var cur=S.moods[today]||{icon:'',note:''};
   $('moodIcon').textContent=cur.icon||'☀️';
   $('moodMini').textContent=cur.note||'今日心情';
 }
@@ -398,6 +420,7 @@ document.addEventListener('click',function(e){
   var el=e.target.closest('[data-act]');if(!el)return;
   var a=el.getAttribute('data-act'),id=el.getAttribute('data-id');
   if(a==='mood-open'){openEditor('mood')}
+  else if(a==='todo-focus'){document.querySelector('#todoList').scrollIntoView({behavior:'smooth',block:'center'})}
   else if(a==='todo-open'){openEditor('todo')}
   else if(a==='ed-close'){closeEditor()}
   else if(a==='mood-pick'){

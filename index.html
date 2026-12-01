@@ -42,6 +42,9 @@ header{padding:14px 14px 8px;display:flex;align-items:flex-start;justify-content
 .todo-line.next .dot{background:#c9a45e}
 .todo-line.done .dot{background:#b9c6bc}
 .todo-line.done span{color:#a2afa5;text-decoration:line-through}
+.todo-line .tx{flex:1;min-width:0}
+.todo-line .doneBtn{margin-left:auto;border:1px solid var(--line);background:var(--green-l);color:var(--green-d);border-radius:8px;padding:3px 8px;font-size:11px;line-height:1.4;white-space:nowrap;cursor:pointer;flex:0 0 auto}
+.todo-line.done .doneBtn{background:#fff;color:var(--sub)}
 /* tools */
 .toolmain{flex:1;min-width:0}
 .searchwrap{position:relative;margin-bottom:8px}
@@ -250,7 +253,10 @@ function renderTodos(){
     var list=S.todos.filter(function(t){return t.group===g[0]});
     if(!list.length)return;
     html+='<div class="group"><div class="group-h"><span>'+g[1]+'</span><span>'+list.length+'</span></div>';
-    list.forEach(function(it){html+='<div class="todo-line '+g[0]+'"><span class="dot"></span><span>'+esc(it.text)+'</span></div>'});
+    list.forEach(function(it){
+      var isDone=it.group==='done';
+      html+='<div class="todo-line '+g[0]+'"><span class="dot"></span><span class="tx">'+esc(it.text)+'</span><button class="doneBtn" data-act="'+(isDone?'todo-undo':'todo-complete')+'" data-id="'+it.id+'">'+(isDone?'撤销':'完成')+'</button></div>';
+    });
     html+='</div>';
   });
   $('todoList').innerHTML=html||'<div class="empty">暂无事项</div>';
@@ -333,6 +339,12 @@ document.addEventListener('click',function(e){
   else if(a==='mood-del'){
     if(!confirm('删除 '+S.moodDate+' 的心情记录？'))return;
     delete S.moods[S.moodDate];save(K.moods,S.moods);S.moodDraft=null;renderHead();renderMoodEditor();toast('已删除');
+  }
+  else if(a==='todo-complete'||a==='todo-undo'){
+    var cur=S.todos.filter(function(x){return x.id===id})[0];if(!cur)return;
+    if(a==='todo-complete'){cur.prev=cur.group;cur.group='done'}
+    else cur.group=cur.prev||'today';
+    save(K.todos,S.todos);renderTodos();if(S.editorKind==='todo')renderTodoEditor();
   }
   else if(a==='todo-add'){
     var v=$('todoNew').value.trim(),g=$('todoNewGroup').value;

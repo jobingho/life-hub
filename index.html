@@ -33,18 +33,26 @@ header{padding:14px 14px 8px;display:flex;align-items:flex-start;justify-content
 .hint{font-size:11px;color:var(--sub)}
 .empty{color:var(--sub);font-size:12px;padding:7px 2px}
 /* todo display */
-.group{margin-top:8px}
-.group:first-child{margin-top:2px}
-.group-h{font-size:11px;font-weight:800;color:var(--sub);margin-bottom:2px;display:flex;justify-content:space-between}
-.todo-line{display:flex;align-items:center;gap:7px;padding:5px 1px;border-bottom:1px solid #f3f6f3;font-size:13px}
+.todobody{display:flex;gap:9px;align-items:flex-start}
+.todoside{width:54px;flex:0 0 54px;border-right:1px dashed var(--line);padding-right:7px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.todotitle{font-size:11px;font-weight:800;line-height:1.25;text-align:center;color:var(--ink)}
+.todosub{font-size:9px;color:var(--sub);text-align:center}
+.todomain{flex:1;min-width:0}
+.todo-line{display:flex;align-items:center;gap:6px;padding:5px 1px;border-bottom:1px solid #f3f6f3;font-size:12px}
 .todo-line:last-child{border-bottom:0}
 .todo-line .dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex:0 0 auto}
 .todo-line.next .dot{background:#c9a45e}
 .todo-line.done .dot{background:#b9c6bc}
-.todo-line.done span{color:#a2afa5;text-decoration:line-through}
-.todo-line .tx{flex:1;min-width:0}
-.todo-line .doneBtn{margin-left:auto;border:1px solid var(--line);background:var(--green-l);color:var(--green-d);border-radius:8px;padding:3px 8px;font-size:11px;line-height:1.4;white-space:nowrap;cursor:pointer;flex:0 0 auto}
+.todo-line .tagx{font-size:9px;color:var(--sub);border:1px solid var(--line);border-radius:6px;padding:0 4px;flex:0 0 auto;line-height:1.5}
+.todo-line.done .tagx{color:#9aa79d}
+.todo-line .tx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.todo-line.done .tx{color:#a2afa5;text-decoration:line-through}
+.todo-line .doneBtn{margin-left:auto;border:1px solid var(--line);background:var(--green-l);color:var(--green-d);border-radius:8px;padding:3px 7px;font-size:10px;line-height:1.4;white-space:nowrap;cursor:pointer;flex:0 0 auto}
 .todo-line.done .doneBtn{background:#fff;color:var(--sub)}
+.todopager{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:7px}
+.todopager button{border:1px solid var(--line);background:#fbfdfb;color:var(--green-d);border-radius:8px;padding:4px 8px;font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap}
+.todopager button:disabled{opacity:.35;cursor:default}
+.todopager .pinfo{font-size:10px;color:var(--sub);white-space:nowrap}
 /* tools */
 .toolmain{flex:1;min-width:0}
 .searchwrap{position:relative;margin-bottom:8px}
@@ -138,8 +146,17 @@ input:focus,select:focus{border-color:var(--green);background:#fff}
   </header>
 
   <section class="card">
-    <div class="card-title"><span>事项规划</span><button class="btn mini ghost" data-act="todo-open">编辑 ✎</button></div>
-    <div id="todoList"></div>
+    <div class="todobody">
+      <div class="todoside">
+        <div class="todotitle">事项<br>规划</div>
+        <button class="btn mini ghost" data-act="todo-open">编辑</button>
+        <div class="todosub" id="todoCount">0 项</div>
+      </div>
+      <div class="todomain">
+        <div id="todoList"></div>
+        <div class="todopager" id="todoPager"></div>
+      </div>
+    </div>
   </section>
 
   <section class="card">
@@ -230,8 +247,8 @@ function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast(
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function dkey(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function pretty(k){if(!k)return'';var a=k.split('-');return Number(a[1])+'月'+Number(a[2])+'日'}
-var PAGE_SIZE=6;
-var S={tools:load(K.tools,DEFAULT_TOOLS),todos:load(K.todos,[]),moods:load(K.moods,{}),cat:'全部',q:'',page:1,moodDate:dkey(),moodDraft:null,currentTool:null,editorKind:''};
+var PAGE_SIZE=6,TODO_SIZE=3;
+var S={tools:load(K.tools,DEFAULT_TOOLS),todos:load(K.todos,[]),moods:load(K.moods,{}),cat:'全部',q:'',page:1,todoPage:1,moodDate:dkey(),moodDraft:null,currentTool:null,editorKind:''};
 var $=function(id){return document.getElementById(id)};
 var toastTimer;
 function toast(msg){var t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('on')},1800)}
@@ -246,20 +263,29 @@ function renderHead(){
   $('moodIcon').textContent=cur.icon||'☀️';
   $('moodMini').textContent=cur.note||'今日心情';
 }
+function todoOrdered(){
+  var today=dkey();
+  var keep=S.todos.filter(function(t){return !(t.group==='done'&&t.doneDate!==today)});
+  if(keep.length!==S.todos.length){S.todos=keep;save(K.todos,S.todos)}
+  return S.todos.filter(function(t){return t.group==='today'})
+    .concat(S.todos.filter(function(t){return t.group==='done'}))
+    .concat(S.todos.filter(function(t){return t.group==='next'}));
+}
 function renderTodos(){
-  if(!S.todos.length){$('todoList').innerHTML='<div class="empty">暂无事项</div>';return}
-  var groups=[['today','今天'],['next','接下来'],['done','已完成']],html='';
-  groups.forEach(function(g){
-    var list=S.todos.filter(function(t){return t.group===g[0]});
-    if(!list.length)return;
-    html+='<div class="group"><div class="group-h"><span>'+g[1]+'</span><span>'+list.length+'</span></div>';
-    list.forEach(function(it){
-      var isDone=it.group==='done';
-      html+='<div class="todo-line '+g[0]+'"><span class="dot"></span><span class="tx">'+esc(it.text)+'</span><button class="doneBtn" data-act="'+(isDone?'todo-undo':'todo-complete')+'" data-id="'+it.id+'">'+(isDone?'撤销':'完成')+'</button></div>';
-    });
-    html+='</div>';
+  var list=todoOrdered();
+  if(!list.length){$('todoList').innerHTML='<div class="empty">暂无事项</div>';$('todoPager').innerHTML='';$('todoCount').textContent='0 项';return}
+  var pages=Math.max(1,Math.ceil(list.length/TODO_SIZE));
+  if(S.todoPage>pages)S.todoPage=pages;if(S.todoPage<1)S.todoPage=1;
+  var shown=list.slice((S.todoPage-1)*TODO_SIZE,S.todoPage*TODO_SIZE),html='';
+  shown.forEach(function(it){
+    var isDone=it.group==='done';
+    var cls=isDone?'done':(it.group==='next'?'next':'today');
+    var tag=isDone?'已完成':(it.group==='next'?'接下来':'今天');
+    html+='<div class="todo-line '+cls+'"><span class="dot"></span><span class="tagx">'+tag+'</span><span class="tx">'+esc(it.text)+'</span><button class="doneBtn" data-act="'+(isDone?'todo-undo':'todo-complete')+'" data-id="'+it.id+'">'+(isDone?'撤销':'完成')+'</button></div>';
   });
-  $('todoList').innerHTML=html||'<div class="empty">暂无事项</div>';
+  $('todoList').innerHTML=html;
+  $('todoPager').innerHTML='<button data-act="todo-page-prev"'+(S.todoPage<=1?' disabled':'')+'>上一页</button><span class="pinfo">'+S.todoPage+'/'+pages+' 页 · '+list.length+' 个</span><button data-act="todo-page-next"'+(S.todoPage>=pages?' disabled':'')+'>下一页</button>';
+  $('todoCount').textContent=S.todos.filter(function(t){return t.group!=='done'}).length+' 项';
 }
 function renderTools(){
   var q=S.q.trim().toLowerCase();
@@ -299,9 +325,10 @@ function renderMoodEditor(){
 function renderTodoEditor(){
   $('editorTitle').textContent='编辑事项';
   var h='<div class="addrow"><input type="text" id="todoNew" maxlength="120" placeholder="新增事项…"><select id="todoNewGroup"><option value="today">今天</option><option value="next">接下来</option><option value="done">已完成</option></select><button class="btn" data-act="todo-add">添加</button></div>';
-  if(!S.todos.length){h+='<div class="empty">暂无事项</div>'}
+  var ordered=todoOrdered();
+  if(!ordered.length){h+='<div class="empty">暂无事项</div>'}
   else{
-    S.todos.forEach(function(it){
+    ordered.forEach(function(it){
       h+='<div class="erow" data-id="'+it.id+'"><input type="text" data-role="ttext" value="'+esc(it.text)+'" maxlength="120"><select data-role="tgroup"><option value="today"'+(it.group==='today'?' selected':'')+'>今天</option><option value="next"'+(it.group==='next'?' selected':'')+'>接下来</option><option value="done"'+(it.group==='done'?' selected':'')+'>已完成</option></select><button class="iconbtn" data-act="todo-del" data-id="'+it.id+'">✕</button></div>';
     });
   }
@@ -342,24 +369,28 @@ document.addEventListener('click',function(e){
   }
   else if(a==='todo-complete'||a==='todo-undo'){
     var cur=S.todos.filter(function(x){return x.id===id})[0];if(!cur)return;
-    if(a==='todo-complete'){cur.prev=cur.group;cur.group='done'}
-    else cur.group=cur.prev||'today';
-    save(K.todos,S.todos);renderTodos();if(S.editorKind==='todo')renderTodoEditor();
+    if(a==='todo-complete'){cur.prev=cur.group;cur.group='done';cur.doneDate=dkey()}
+    else{cur.group=cur.prev||'today';delete cur.doneDate}
+    S.todoPage=1;save(K.todos,S.todos);renderTodos();if(S.editorKind==='todo')renderTodoEditor();
   }
   else if(a==='todo-add'){
     var v=$('todoNew').value.trim(),g=$('todoNewGroup').value;
     if(!v){toast('先写点内容');return}
-    S.todos.unshift({id:uid(),text:v,group:g,prev:g==='done'?'today':g,ts:Date.now()});
-    save(K.todos,S.todos);renderTodos();renderTodoEditor();toast('已添加');
+    var item={id:uid(),text:v,group:g,prev:g==='done'?'today':g,ts:Date.now()};
+    if(g==='done')item.doneDate=dkey();
+    S.todos.unshift(item);
+    S.todoPage=1;save(K.todos,S.todos);renderTodos();renderTodoEditor();toast('已添加');
   }
   else if(a==='todo-save'){
     Array.prototype.forEach.call($('editorBody').querySelectorAll('.erow'),function(row){
       var it=S.todos.filter(function(x){return x.id===row.getAttribute('data-id')})[0];if(!it)return;
       var nv=row.querySelector('[data-role=ttext]').value.trim(),ng=row.querySelector('[data-role=tgroup]').value;
       if(nv)it.text=nv;
-      if(ng!=='done')it.prev=ng;it.group=ng;
+      if(ng!=='done'){it.prev=ng;delete it.doneDate}
+      else if(!it.doneDate)it.doneDate=dkey();
+      it.group=ng;
     });
-    save(K.todos,S.todos);renderTodos();toast('已修改');
+    S.todoPage=1;save(K.todos,S.todos);renderTodos();renderTodoEditor();toast('已修改');
   }
   else if(a==='todo-del'){
     if(!confirm('删除这条事项？'))return;
@@ -367,6 +398,7 @@ document.addEventListener('click',function(e){
   }
   else if(a==='cat'){S.cat=el.getAttribute('data-cat');S.page=1;renderTools()}
   else if(a==='page-prev'||a==='page-next'){S.page+=a==='page-next'?1:-1;renderTools();window.scrollTo({top:document.getElementById('pager').getBoundingClientRect().top+window.scrollY-250,behavior:'smooth'})}
+  else if(a==='todo-page-prev'||a==='todo-page-next'){S.todoPage+=a==='todo-page-next'?1:-1;renderTodos();window.scrollTo({top:document.getElementById('todoPager').getBoundingClientRect().top+window.scrollY-180,behavior:'smooth'})}
   else if(a==='open'){
     var t3=S.tools.filter(function(x){return x.id===id})[0];if(!t3)return;
     S.currentTool=t3;$('vTitle').textContent=t3.icon+' '+t3.name;$('frame').src=t3.url;$('viewer').classList.add('on');

@@ -44,6 +44,7 @@ header{padding:14px 14px 8px;display:flex;align-items:flex-start;justify-content
 .todo-line.next .dot{background:#c9a45e}
 .todo-line.done .dot{background:#b9c6bc}
 .todo-line .tagx{font-size:9px;color:var(--sub);border:1px solid var(--line);border-radius:6px;padding:0 4px;flex:0 0 auto;line-height:1.5}
+.todo-line .rx{font-size:9px;color:var(--green-d);background:var(--green-l);border-radius:5px;padding:0 4px;flex:0 0 auto;line-height:1.5;white-space:nowrap}
 .todo-line.done .tagx{color:#9aa79d}
 .todo-line .tx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .todo-line.done .tx{color:#a2afa5;text-decoration:line-through}
@@ -112,10 +113,19 @@ input:focus,select:focus{border-color:var(--green);background:#fff}
 .recent-item .d{color:var(--sub);width:48px;flex:0 0 auto}
 .recent-item .e{font-size:16px}
 .recent-item .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.addrow{display:flex;gap:6px;margin-bottom:10px}
-.erow{display:flex;align-items:center;gap:5px;padding:6px 0;border-bottom:1px solid #f2f5f2}
-.erow input{flex:1;font-size:12px;padding:7px 8px}
+.addrow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.addrow input[type=text]{flex:1 1 130px;min-width:110px}
+.addrow select{width:76px;flex:0 0 76px;font-size:11px;padding:7px 4px}
+.addrow select.rp{width:76px}
+.erow{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:6px 0;border-bottom:1px solid #f2f5f2}
+.erow input{flex:1 1 120px;min-width:100px;font-size:12px;padding:7px 8px}
 .erow select{width:76px;flex:0 0 76px;font-size:11px;padding:7px 4px}
+.erow select.rp{width:76px}
+.repbar{display:flex;flex-wrap:wrap;gap:3px;flex:0 0 100%;padding:1px 0 2px}
+.repbar.hide{display:none}
+.repbar button{border:1px solid var(--line);background:#fff;color:var(--sub);border-radius:6px;padding:2px 7px;font-size:11px;line-height:1.5;cursor:pointer}
+.repbar button.on{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
+.repbar .rlab{font-size:10px;color:var(--sub);align-self:center;margin-right:2px}
 .iconbtn{border:0;background:transparent;color:#9aab9e;cursor:pointer;font-size:14px;padding:3px 5px}
 /* manager */
 .mrow{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px;margin-bottom:8px}
@@ -263,10 +273,30 @@ function renderHead(){
   $('moodIcon').textContent=cur.icon||'☀️';
   $('moodMini').textContent=cur.note||'今日心情';
 }
+var WK=['日','一','二','三','四','五','六'];
+function repLabel(t){
+  if(t.repeat==='daily')return '每天';
+  if(t.repeat==='weekly'){
+    var a=(t.days||[]).slice().sort();
+    return a.length?a.map(function(d){return '周'+WK[d]}).join('/'):'每周';
+  }
+  return '';
+}
+function rolloverTodos(){
+  var today=dkey(),wd=new Date().getDay(),keep=[],changed=false;
+  S.todos.forEach(function(t){
+    if(t.group==='done'&&t.doneDate!==today){
+      changed=true;
+      if(t.repeat==='daily'){t.group='today';t.prev='today';delete t.doneDate}
+      else if(t.repeat==='weekly'){t.group=(t.days||[]).indexOf(wd)>=0?'today':'next';t.prev=t.group;delete t.doneDate}
+      else return;
+    }
+    keep.push(t);
+  });
+  if(changed){S.todos=keep;save(K.todos,S.todos)}
+}
 function todoOrdered(){
-  var today=dkey();
-  var keep=S.todos.filter(function(t){return !(t.group==='done'&&t.doneDate!==today)});
-  if(keep.length!==S.todos.length){S.todos=keep;save(K.todos,S.todos)}
+  rolloverTodos();
   return S.todos.filter(function(t){return t.group==='today'})
     .concat(S.todos.filter(function(t){return t.group==='done'}))
     .concat(S.todos.filter(function(t){return t.group==='next'}));
@@ -281,7 +311,8 @@ function renderTodos(){
     var isDone=it.group==='done';
     var cls=isDone?'done':(it.group==='next'?'next':'today');
     var tag=isDone?'已完成':(it.group==='next'?'接下来':'今天');
-    html+='<div class="todo-line '+cls+'"><span class="dot"></span><span class="tagx">'+tag+'</span><span class="tx">'+esc(it.text)+'</span><button class="doneBtn" data-act="'+(isDone?'todo-undo':'todo-complete')+'" data-id="'+it.id+'">'+(isDone?'撤销':'完成')+'</button></div>';
+    var rx=repLabel(it);
+    html+='<div class="todo-line '+cls+'"><span class="dot"></span><span class="tagx">'+tag+'</span>'+(rx?'<span class="rx">'+esc(rx)+'</span>':'')+'<span class="tx">'+esc(it.text)+'</span><button class="doneBtn" data-act="'+(isDone?'todo-undo':'todo-complete')+'" data-id="'+it.id+'">'+(isDone?'撤销':'完成')+'</button></div>';
   });
   $('todoList').innerHTML=html;
   $('todoPager').innerHTML='<button data-act="todo-page-prev"'+(S.todoPage<=1?' disabled':'')+'>上一页</button><span class="pinfo">'+S.todoPage+'/'+pages+' 页 · '+list.length+' 个</span><button data-act="todo-page-next"'+(S.todoPage>=pages?' disabled':'')+'>下一页</button>';
@@ -322,14 +353,20 @@ function renderMoodEditor(){
   $('editorFoot').innerHTML='<button class="btn" data-act="mood-save">保存心情</button>'+(S.moods[S.moodDate]?'<button class="btn ghost" data-act="mood-del">删除当天</button>':'');
   var ni=$('moodNoteInput');if(ni)ni.addEventListener('input',function(){S.moodDraft.note=ni.value});
 }
+function repBarHtml(days,hide){
+  return '<div class="repbar'+(hide?' hide':'')+'"><span class="rlab">重复日</span>'+WK.map(function(w,i){return '<button type="button" data-act="day-pick" data-d="'+i+'"'+((days||[]).indexOf(i)>=0?' class="on"':'')+'>'+w+'</button>'}).join('')+'</div>';
+}
 function renderTodoEditor(){
   $('editorTitle').textContent='编辑事项';
-  var h='<div class="addrow"><input type="text" id="todoNew" maxlength="120" placeholder="新增事项…"><select id="todoNewGroup"><option value="today">今天</option><option value="next">接下来</option><option value="done">已完成</option></select><button class="btn" data-act="todo-add">添加</button></div>';
+  var opts='<option value="once">仅一次</option><option value="daily">每天</option><option value="weekly">每周</option>';
+  var h='<div class="addrow"><input type="text" id="todoNew" maxlength="120" placeholder="新增事项…"><select id="todoNewGroup"><option value="today">今天</option><option value="next">接下来</option><option value="done">已完成</option></select><select id="todoNewRepeat" class="rp">'+opts+'</select><button class="btn" data-act="todo-add">添加</button></div>';
+  h+='<div class="repbar hide" id="newRepBar"><span class="rlab">重复日</span>'+WK.map(function(w,i){return '<button type="button" data-act="day-pick" data-d="'+i+'"'+(i===new Date().getDay()?' class="on"':'')+'>'+w+'</button>'}).join('')+'</div>';
   var ordered=todoOrdered();
   if(!ordered.length){h+='<div class="empty">暂无事项</div>'}
   else{
     ordered.forEach(function(it){
-      h+='<div class="erow" data-id="'+it.id+'"><input type="text" data-role="ttext" value="'+esc(it.text)+'" maxlength="120"><select data-role="tgroup"><option value="today"'+(it.group==='today'?' selected':'')+'>今天</option><option value="next"'+(it.group==='next'?' selected':'')+'>接下来</option><option value="done"'+(it.group==='done'?' selected':'')+'>已完成</option></select><button class="iconbtn" data-act="todo-del" data-id="'+it.id+'">✕</button></div>';
+      var rp=it.repeat||'once';
+      h+='<div class="erow" data-id="'+it.id+'"><input type="text" data-role="ttext" value="'+esc(it.text)+'" maxlength="120"><select data-role="tgroup"><option value="today"'+(it.group==='today'?' selected':'')+'>今天</option><option value="next"'+(it.group==='next'?' selected':'')+'>接下来</option><option value="done"'+(it.group==='done'?' selected':'')+'>已完成</option></select><select class="rp" data-role="trepeat">'+opts.replace('value="'+rp+'"','value="'+rp+'" selected')+'</select><button class="iconbtn" data-act="todo-del" data-id="'+it.id+'">✕</button>'+repBarHtml(it.days||[new Date().getDay()],rp!=='weekly')+'</div>';
     });
   }
   $('editorBody').innerHTML=h;
@@ -367,6 +404,7 @@ document.addEventListener('click',function(e){
     if(!confirm('删除 '+S.moodDate+' 的心情记录？'))return;
     delete S.moods[S.moodDate];save(K.moods,S.moods);S.moodDraft=null;renderHead();renderMoodEditor();toast('已删除');
   }
+  else if(a==='day-pick'){el.classList.toggle('on')}
   else if(a==='todo-complete'||a==='todo-undo'){
     var cur=S.todos.filter(function(x){return x.id===id})[0];if(!cur)return;
     if(a==='todo-complete'){cur.prev=cur.group;cur.group='done';cur.doneDate=dkey()}
@@ -374,9 +412,11 @@ document.addEventListener('click',function(e){
     S.todoPage=1;save(K.todos,S.todos);renderTodos();if(S.editorKind==='todo')renderTodoEditor();
   }
   else if(a==='todo-add'){
-    var v=$('todoNew').value.trim(),g=$('todoNewGroup').value;
+    var v=$('todoNew').value.trim(),g=$('todoNewGroup').value,rp=$('todoNewRepeat').value;
+    var days=Array.prototype.map.call($('newRepBar').querySelectorAll('button.on'),function(b){return Number(b.getAttribute('data-d'))});
     if(!v){toast('先写点内容');return}
-    var item={id:uid(),text:v,group:g,prev:g==='done'?'today':g,ts:Date.now()};
+    if(rp==='weekly'&&!days.length){toast('选一下每周重复的日期');return}
+    var item={id:uid(),text:v,group:g,prev:g==='done'?'today':g,repeat:rp,days:rp==='weekly'?days:[],ts:Date.now()};
     if(g==='done')item.doneDate=dkey();
     S.todos.unshift(item);
     S.todoPage=1;save(K.todos,S.todos);renderTodos();renderTodoEditor();toast('已添加');
@@ -385,7 +425,10 @@ document.addEventListener('click',function(e){
     Array.prototype.forEach.call($('editorBody').querySelectorAll('.erow'),function(row){
       var it=S.todos.filter(function(x){return x.id===row.getAttribute('data-id')})[0];if(!it)return;
       var nv=row.querySelector('[data-role=ttext]').value.trim(),ng=row.querySelector('[data-role=tgroup]').value;
+      var nr=row.querySelector('[data-role=trepeat]').value;
+      var nd=Array.prototype.map.call(row.querySelectorAll('.repbar button.on'),function(b){return Number(b.getAttribute('data-d'))});
       if(nv)it.text=nv;
+      it.repeat=nr;it.days=nr==='weekly'?(nd.length?nd:[new Date().getDay()]):[];
       if(ng!=='done'){it.prev=ng;delete it.doneDate}
       else if(!it.doneDate)it.doneDate=dkey();
       it.group=ng;
@@ -438,6 +481,16 @@ document.addEventListener('click',function(e){
   }
 });
 $('toolSearch').addEventListener('input',function(e){S.q=e.target.value;S.page=1;renderTools()});
+document.addEventListener('change',function(e){
+  var el=e.target;
+  if(el.id==='todoNewRepeat'){$('newRepBar').classList.toggle('hide',el.value!=='weekly')}
+  else if(el.getAttribute&&el.getAttribute('data-role')==='trepeat'){
+    var row=el.closest('.erow'),bar=row&&row.querySelector('.repbar');
+    if(bar)bar.classList.toggle('hide',el.value!=='weekly');
+  }
+});
+var LAST_DAY=dkey();
+setInterval(function(){if(dkey()!==LAST_DAY){LAST_DAY=dkey();renderAll()}},60000);
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape'){$('viewer').classList.remove('on');$('frame').src='about:blank';$('manager').classList.remove('on');closeEditor()}
   if(e.key==='Enter'&&S.editorKind){

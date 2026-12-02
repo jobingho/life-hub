@@ -132,6 +132,7 @@ input:focus,select:focus{border-color:var(--green);background:#fff}
 .recent-item .d{color:var(--sub);width:48px;flex:0 0 auto}
 .recent-item .e{font-size:16px}
 .recent-item .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.edittop{position:sticky;top:0;z-index:2;background:var(--bg);padding-bottom:7px;border-bottom:1px solid var(--line);margin-bottom:4px}
 .addrow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .addrow input[type=text]{flex:1 1 130px;min-width:110px}
 .addrow select{width:76px;flex:0 0 76px;font-size:11px;padding:7px 4px}
@@ -146,6 +147,10 @@ input:focus,select:focus{border-color:var(--green);background:#fff}
 .repbar button.on{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
 .repbar .rlab{font-size:11px;color:var(--sub);align-self:center;margin-right:2px}
 .iconbtn{border:0;background:transparent;color:#9aab9e;cursor:pointer;font-size:14px;padding:3px 5px}
+.epager{display:flex;align-items:center;justify-content:center;gap:10px;padding:9px 0 2px}
+.epager button{border:1px solid var(--line);background:#fbfdfb;color:var(--green-d);border-radius:9px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer}
+.epager button:disabled{opacity:.35;cursor:default}
+.epager .pi{font-size:11px;color:var(--sub);min-width:70px;text-align:center}
 /* manager */
 .mrow{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px;margin-bottom:8px}
 .mrow .line{display:flex;gap:5px;margin-bottom:5px}
@@ -282,7 +287,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function dkey(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function pretty(k){if(!k)return'';var a=k.split('-');return Number(a[1])+'月'+Number(a[2])+'日'}
 var PAGE_SIZE=6,TODO_SIZE=3;
-var S={tools:load(K.tools,DEFAULT_TOOLS),todos:load(K.todos,[]),moods:load(K.moods,{}),cat:'全部',q:'',page:1,todoPage:1,moodDate:dkey(),moodDraft:null,currentTool:null,editorKind:''};
+var S={tools:load(K.tools,DEFAULT_TOOLS),todos:load(K.todos,[]),moods:load(K.moods,{}),cat:'全部',q:'',page:1,todoPage:1,editorPage:1,moodDate:dkey(),moodDraft:null,currentTool:null,editorKind:''};
 var $=function(id){return document.getElementById(id)};
 var toastTimer;
 function toast(msg){var t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('on')},1800)}
@@ -390,18 +395,38 @@ function renderMoodEditor(){
 function repBarHtml(days,hide){
   return '<div class="repbar'+(hide?' hide':'')+'"><span class="rlab">重复日</span>'+WK.map(function(w,i){return '<button type="button" data-act="day-pick" data-d="'+i+'"'+((days||[]).indexOf(i)>=0?' class="on"':'')+'>'+w+'</button>'}).join('')+'</div>';
 }
+function saveEditorRows(){
+  Array.prototype.forEach.call($('editorBody').querySelectorAll('.erow'),function(row){
+    var it=S.todos.filter(function(x){return x.id===row.getAttribute('data-id')})[0];if(!it)return;
+    var nv=row.querySelector('[data-role=ttext]').value.trim(),ng=row.querySelector('[data-role=tgroup]').value;
+    var nr=row.querySelector('[data-role=trepeat]').value;
+    var nd=Array.prototype.map.call(row.querySelectorAll('.repbar button.on'),function(b){return Number(b.getAttribute('data-d'))});
+    if(nv)it.text=nv;
+    it.repeat=nr;it.days=nr==='weekly'?(nd.length?nd:[new Date().getDay()]):[];
+    if(ng!=='done'){it.prev=ng;delete it.doneDate}
+    else if(!it.doneDate)it.doneDate=dkey();
+    it.group=ng;
+  });
+  save(K.todos,S.todos);renderTodos();renderHead();
+}
 function renderTodoEditor(){
   $('editorTitle').textContent='编辑事项';
   var opts='<option value="once">仅一次</option><option value="daily">每天</option><option value="weekly">每周</option>';
-  var h='<div class="addrow"><input type="text" id="todoNew" maxlength="120" placeholder="新增事项…"><select id="todoNewGroup"><option value="today">今天</option><option value="next">接下来</option><option value="done">已完成</option></select><select id="todoNewRepeat" class="rp">'+opts+'</select><button class="btn" data-act="todo-add">添加</button></div>';
-  h+='<div class="repbar hide" id="newRepBar"><span class="rlab">重复日</span>'+WK.map(function(w,i){return '<button type="button" data-act="day-pick" data-d="'+i+'"'+(i===new Date().getDay()?' class="on"':'')+'>'+w+'</button>'}).join('')+'</div>';
+  var h='<div class="edittop"><div class="addrow"><input type="text" id="todoNew" maxlength="120" placeholder="新增事项…"><select id="todoNewGroup"><option value="today">今天</option><option value="next">接下来</option><option value="done">已完成</option></select><select id="todoNewRepeat" class="rp">'+opts+'</select><button class="btn" data-act="todo-add">添加</button></div>';
+  h+='<div class="repbar hide" id="newRepBar"><span class="rlab">重复日</span>'+WK.map(function(w,i){return '<button type="button" data-act="day-pick" data-d="'+i+'"'+(i===new Date().getDay()?' class="on"':'')+'>'+w+'</button>'}).join('')+'</div></div>';
   var ordered=todoOrdered();
   if(!ordered.length){h+='<div class="empty">暂无事项</div>'}
   else{
-    ordered.forEach(function(it){
+    var pages=Math.max(1,Math.ceil(ordered.length/TODO_SIZE));
+    if(S.editorPage>pages)S.editorPage=pages;
+    var start=(S.editorPage-1)*TODO_SIZE;
+    ordered.slice(start,start+TODO_SIZE).forEach(function(it){
       var rp=it.repeat||'once';
       h+='<div class="erow" data-id="'+it.id+'"><input type="text" data-role="ttext" value="'+esc(it.text)+'" maxlength="120"><select data-role="tgroup"><option value="today"'+(it.group==='today'?' selected':'')+'>今天</option><option value="next"'+(it.group==='next'?' selected':'')+'>接下来</option><option value="done"'+(it.group==='done'?' selected':'')+'>已完成</option></select><select class="rp" data-role="trepeat">'+opts.replace('value="'+rp+'"','value="'+rp+'" selected')+'</select><button class="iconbtn" data-act="todo-del" data-id="'+it.id+'">✕</button>'+repBarHtml(it.days||[new Date().getDay()],rp!=='weekly')+'</div>';
     });
+    if(pages>1){
+      h+='<div class="epager"><button data-act="ed-page-prev"'+(S.editorPage<=1?' disabled':'')+'>上一页</button><span class="pi">'+S.editorPage+'/'+pages+' 页 · 共 '+ordered.length+' 条</span><button data-act="ed-page-next"'+(S.editorPage>=pages?' disabled':'')+'>下一页</button></div>';
+    }
   }
   $('editorBody').innerHTML=h;
   $('editorFoot').innerHTML='<button class="btn" data-act="todo-save">保存修改</button><button class="btn ghost" data-act="ed-close">完成</button>';
@@ -411,9 +436,9 @@ function openEditor(kind){
   S.editorKind=kind;
   $('editor').classList.add('on');
   if(kind==='mood'){S.moodDate=dkey();S.moodDraft=null;renderMoodEditor()}
-  else renderTodoEditor();
+  else{S.editorPage=1;renderTodoEditor()}
 }
-function closeEditor(){$('editor').classList.remove('on');S.editorKind='';S.moodDraft=null}
+function closeEditor(){if(S.editorKind==='todo')saveEditorRows();$('editor').classList.remove('on');S.editorKind='';S.moodDraft=null}
 
 document.addEventListener('click',function(e){
   var el=e.target.closest('[data-act]');if(!el)return;
@@ -444,9 +469,10 @@ document.addEventListener('click',function(e){
     var cur=S.todos.filter(function(x){return x.id===id})[0];if(!cur)return;
     if(a==='todo-complete'){cur.prev=cur.group;cur.group='done';cur.doneDate=dkey()}
     else{cur.group=cur.prev||'today';delete cur.doneDate}
-    S.todoPage=1;save(K.todos,S.todos);renderTodos();if(S.editorKind==='todo')renderTodoEditor();
+    S.todoPage=1;save(K.todos,S.todos);renderTodos();renderHead();if(S.editorKind==='todo')renderTodoEditor();
   }
   else if(a==='todo-add'){
+    saveEditorRows();
     var v=$('todoNew').value.trim(),g=$('todoNewGroup').value,rp=$('todoNewRepeat').value;
     var days=Array.prototype.map.call($('newRepBar').querySelectorAll('button.on'),function(b){return Number(b.getAttribute('data-d'))});
     if(!v){toast('先写点内容');return}
@@ -454,25 +480,17 @@ document.addEventListener('click',function(e){
     var item={id:uid(),text:v,group:g,prev:g==='done'?'today':g,repeat:rp,days:rp==='weekly'?days:[],ts:Date.now()};
     if(g==='done')item.doneDate=dkey();
     S.todos.unshift(item);
-    S.todoPage=1;save(K.todos,S.todos);renderTodos();renderTodoEditor();toast('已添加');
+    S.todoPage=1;S.editorPage=1;save(K.todos,S.todos);renderTodos();renderHead();renderTodoEditor();toast('已添加');
   }
   else if(a==='todo-save'){
-    Array.prototype.forEach.call($('editorBody').querySelectorAll('.erow'),function(row){
-      var it=S.todos.filter(function(x){return x.id===row.getAttribute('data-id')})[0];if(!it)return;
-      var nv=row.querySelector('[data-role=ttext]').value.trim(),ng=row.querySelector('[data-role=tgroup]').value;
-      var nr=row.querySelector('[data-role=trepeat]').value;
-      var nd=Array.prototype.map.call(row.querySelectorAll('.repbar button.on'),function(b){return Number(b.getAttribute('data-d'))});
-      if(nv)it.text=nv;
-      it.repeat=nr;it.days=nr==='weekly'?(nd.length?nd:[new Date().getDay()]):[];
-      if(ng!=='done'){it.prev=ng;delete it.doneDate}
-      else if(!it.doneDate)it.doneDate=dkey();
-      it.group=ng;
-    });
-    S.todoPage=1;save(K.todos,S.todos);renderTodos();renderTodoEditor();toast('已修改');
+    saveEditorRows();renderTodoEditor();toast('已修改');
+  }
+  else if(a==='ed-page-prev'||a==='ed-page-next'){
+    saveEditorRows();S.editorPage+=a==='ed-page-next'?1:-1;renderTodoEditor();
   }
   else if(a==='todo-del'){
     if(!confirm('删除这条事项？'))return;
-    S.todos=S.todos.filter(function(x){return x.id!==id});save(K.todos,S.todos);renderTodos();renderTodoEditor();
+    S.todos=S.todos.filter(function(x){return x.id!==id});save(K.todos,S.todos);renderTodos();renderHead();renderTodoEditor();
   }
   else if(a==='cat'){S.cat=el.getAttribute('data-cat');S.page=1;renderTools()}
   else if(a==='page-prev'||a==='page-next'){S.page+=a==='page-next'?1:-1;renderTools();window.scrollTo({top:document.getElementById('pager').getBoundingClientRect().top+window.scrollY-250,behavior:'smooth'})}

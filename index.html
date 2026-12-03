@@ -278,7 +278,9 @@ var DEFAULT_TOOLS=[
  {id:'t23',icon:'📰',name:'世界视野·资讯整理',cat:'工作运营',url:'https://jobingho.github.io/worldview/'},
  {id:'t24',icon:'🔮',name:'六爻占卜',cat:'休闲娱乐',url:'https://jobingho.github.io/liuyao/'},
  {id:'t25',icon:'🕵️',name:'剧本杀·联机局',cat:'休闲娱乐',url:'https://jobingho.github.io/script-murder/'},
- {id:'t26',icon:'🎭',name:'今日人设',cat:'休闲娱乐',url:'https://jobingho.github.io/daily-persona/'}
+ {id:'t26',icon:'🎭',name:'今日人设',cat:'休闲娱乐',url:'https://jobingho.github.io/daily-persona/'},
+ {id:'t27',icon:'📖',name:'词伴·英语阅读',cat:'语言学习',url:'https://jobingho.github.io/english-reader/'},
+ {id:'t28',icon:'🎮',name:'英语学习游戏',cat:'语言学习',url:'https://jobingho.github.io/english-games/'}
 ];
 function clone(x){return JSON.parse(JSON.stringify(x))}
 function load(k,def){try{var v=localStorage.getItem(k);return v?JSON.parse(v):clone(def)}catch(e){return clone(def)}}
@@ -288,6 +290,16 @@ function dkey(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+
 function pretty(k){if(!k)return'';var a=k.split('-');return Number(a[1])+'月'+Number(a[2])+'日'}
 var PAGE_SIZE=6,TODO_SIZE=3;
 var S={tools:load(K.tools,DEFAULT_TOOLS),todos:load(K.todos,[]),moods:load(K.moods,{}),cat:'全部',q:'',page:1,todoPage:1,editorPage:1,moodDate:dkey(),moodDraft:null,currentTool:null,editorKind:''};
+// 一次性迁移：给老用户补上新增的默认工具（已经为用户自行删除的不再补回）
+(function(){
+  var flag='lifehub_tools_migrated_v2';
+  if(localStorage.getItem(flag))return;
+  var have={};S.tools.forEach(function(t){have[t.id]=1});
+  var added=0;
+  DEFAULT_TOOLS.forEach(function(t){if(!have[t.id]){S.tools.push(clone(t));added++}});
+  if(added)save(K.tools,S.tools);
+  localStorage.setItem(flag,'1');
+})();
 var $=function(id){return document.getElementById(id)};
 var toastTimer;
 function toast(msg){var t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('on')},1800)}
